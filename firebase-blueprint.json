@@ -1,0 +1,303 @@
+{
+  "entities": {
+    "Shop": {
+      "title": "Shop",
+      "description": "Shop profile, contact details, Google location, and billing counters for Vithai Snack Centre.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shopName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "upiId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "receiptFooter": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "googleMapsUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "nextBillNumber": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "shopName",
+        "subtitle",
+        "phone",
+        "address",
+        "upiId",
+        "receiptFooter",
+        "googleMapsUrl",
+        "latitude",
+        "longitude",
+        "nextBillNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A snack item with single or half/full pricing and optional compressed photo.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["चाट", "दाबेली", "स्पेशल", "इतर"],
+          "maxLength": 30
+        },
+        "pricingMode": {
+          "type": "string",
+          "enum": ["half_full", "single"],
+          "maxLength": 20
+        },
+        "singlePrice": {
+          "type": "number"
+        },
+        "halfPrice": {
+          "type": "number"
+        },
+        "fullPrice": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "pricingMode",
+        "singlePrice",
+        "halfPrice",
+        "fullPrice",
+        "imageUrl",
+        "available",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer bill/order with bounded line items, payment status, and totals.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "billNumber": {
+          "type": "number"
+        },
+        "items": {
+          "type": "array"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "discount": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "upi", "card", "credit"],
+          "maxLength": 20
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "isPaid": {
+          "type": "boolean"
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "billNumber",
+        "items",
+        "subtotal",
+        "discount",
+        "total",
+        "paymentMethod",
+        "customerName",
+        "customerPhone",
+        "isPaid",
+        "createdAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BusinessDocument": {
+      "title": "BusinessDocument",
+      "description": "Business license, certificate, ID, or tax document saved by the shop owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["परवाना (License)", "ओळखपत्र (ID)", "करार / बिल", "इतर दस्तऐवज"],
+          "maxLength": 40
+        },
+        "docNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "expiryDate": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fileDataUrl": {
+          "type": "string",
+          "maxLength": 650000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "docNumber",
+        "expiryDate",
+        "notes",
+        "fileName",
+        "mimeType",
+        "fileDataUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Owner shop settings, Google location, contact number, and next bill counter."
+    },
+    "/shops/{shopId}/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Menu items belonging to the shop owner."
+    },
+    "/shops/{shopId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer bills and payment records belonging to the shop owner."
+    },
+    "/shops/{shopId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/BusinessDocument" },
+      "description": "Business-related documents and licenses saved by the shop owner."
+    }
+  }
+}

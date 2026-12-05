@@ -1,0 +1,242 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isShopOwner(shopId) {
+      return isSignedIn() && request.auth.uid == shopId;
+    }
+
+    function parentShopBelongsToUser(shopId) {
+      return isShopOwner(shopId) &&
+        exists(/databases/$(database)/documents/shops/$(shopId)) &&
+        get(/databases/$(database)/documents/shops/$(shopId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidShop(data) {
+      return data.keys().hasAll([
+          'ownerId', 'shopName', 'subtitle', 'phone', 'address',
+          'upiId', 'receiptFooter', 'googleMapsUrl', 'latitude',
+          'longitude', 'nextBillNumber', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'shopName', 'subtitle', 'phone', 'address',
+          'upiId', 'receiptFooter', 'googleMapsUrl', 'latitude',
+          'longitude', 'nextBillNumber', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 100 &&
+        data.subtitle is string && data.subtitle.size() <= 140 &&
+        data.phone is string && data.phone.size() <= 20 &&
+        data.address is string && data.address.size() <= 240 &&
+        data.upiId is string && data.upiId.size() <= 100 &&
+        data.receiptFooter is string && data.receiptFooter.size() <= 160 &&
+        data.googleMapsUrl is string && data.googleMapsUrl.size() <= 500 &&
+        data.latitude is number &&
+        data.longitude is number &&
+        data.nextBillNumber is number && data.nextBillNumber >= 1 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'category', 'pricingMode', 'singlePrice',
+          'halfPrice', 'fullPrice', 'imageUrl', 'available', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'category', 'pricingMode', 'singlePrice',
+          'halfPrice', 'fullPrice', 'imageUrl', 'available', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.category is string && data.category.size() <= 30 &&
+        data.category in ['चाट', 'दाबेली', 'स्पेशल', 'इतर'] &&
+        data.pricingMode is string && data.pricingMode.size() <= 20 &&
+        data.pricingMode in ['half_full', 'single'] &&
+        data.singlePrice is number && data.singlePrice >= 0 &&
+        data.halfPrice is number && data.halfPrice >= 0 &&
+        data.fullPrice is number && data.fullPrice >= 0 &&
+        data.imageUrl is string && data.imageUrl.size() <= 250000 &&
+        data.available is bool &&
+        data.sortOrder is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'ownerId', 'billNumber', 'items', 'subtotal', 'discount',
+          'total', 'paymentMethod', 'customerName', 'customerPhone',
+          'isPaid', 'createdAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'billNumber', 'items', 'subtotal', 'discount',
+          'total', 'paymentMethod', 'customerName', 'customerPhone',
+          'isPaid', 'createdAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.billNumber is number && data.billNumber >= 1 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+        data.subtotal is number && data.subtotal >= 0 &&
+        data.discount is number && data.discount >= 0 &&
+        data.total is number && data.total >= 0 &&
+        data.paymentMethod is string && data.paymentMethod.size() <= 20 &&
+        data.paymentMethod in ['cash', 'upi', 'card', 'credit'] &&
+        data.customerName is string && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() <= 20 &&
+        data.isPaid is bool &&
+        data.createdAtMs is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessDocument(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'docNumber', 'expiryDate',
+          'notes', 'fileName', 'mimeType', 'fileDataUrl',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'docNumber', 'expiryDate',
+          'notes', 'fileName', 'mimeType', 'fileDataUrl',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.category is string && data.category.size() <= 40 &&
+        data.category in ['परवाना (License)', 'ओळखपत्र (ID)', 'करार / बिल', 'इतर दस्तऐवज'] &&
+        data.docNumber is string && data.docNumber.size() <= 80 &&
+        data.expiryDate is string && data.expiryDate.size() <= 30 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.fileName is string && data.fileName.size() <= 150 &&
+        data.mimeType is string && data.mimeType.size() <= 80 &&
+        data.fileDataUrl is string && data.fileDataUrl.size() <= 650000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /shops/{shopId} {
+      allow get: if isShopOwner(shopId) && isValidId(shopId) && existing().ownerId == request.auth.uid;
+      allow list: if false;
+      allow create: if isShopOwner(shopId) &&
+        isValidId(shopId) &&
+        isValidShop(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isShopOwner(shopId) &&
+        isValidId(shopId) &&
+        isValidShop(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'shopName', 'subtitle', 'phone', 'address', 'upiId',
+            'receiptFooter', 'googleMapsUrl', 'latitude', 'longitude', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['nextBillNumber', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      match /menuItems/{itemId} {
+        allow get: if isValidId(itemId) && parentShopBelongsToUser(shopId) && existing().ownerId == request.auth.uid;
+        allow list: if isShopOwner(shopId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isShopOwner(shopId) &&
+          isValidId(itemId) &&
+          isValidMenuItem(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentShopBelongsToUser(shopId);
+        allow update: if isShopOwner(shopId) &&
+          isValidId(itemId) &&
+          isValidMenuItem(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'category', 'pricingMode', 'singlePrice', 'halfPrice',
+            'fullPrice', 'imageUrl', 'available', 'sortOrder', 'updatedAt'
+          ]) &&
+          parentShopBelongsToUser(shopId);
+        allow delete: if isValidId(itemId) && parentShopBelongsToUser(shopId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /orders/{orderId} {
+        allow get: if isValidId(orderId) && parentShopBelongsToUser(shopId) && existing().ownerId == request.auth.uid;
+        allow list: if isShopOwner(shopId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isShopOwner(shopId) &&
+          isValidId(orderId) &&
+          isValidOrder(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentShopBelongsToUser(shopId);
+        allow update: if isShopOwner(shopId) &&
+          isValidId(orderId) &&
+          isValidOrder(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().createdAtMs == existing().createdAtMs &&
+          incoming().billNumber == existing().billNumber &&
+          incoming().updatedAt == request.time &&
+          existing().isPaid == false &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['isPaid', 'paymentMethod', 'updatedAt']) &&
+          parentShopBelongsToUser(shopId);
+        allow delete: if isValidId(orderId) && parentShopBelongsToUser(shopId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /documents/{docId} {
+        allow get: if isValidId(docId) && parentShopBelongsToUser(shopId) && existing().ownerId == request.auth.uid;
+        allow list: if isShopOwner(shopId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isShopOwner(shopId) &&
+          isValidId(docId) &&
+          isValidBusinessDocument(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentShopBelongsToUser(shopId);
+        allow update: if isShopOwner(shopId) &&
+          isValidId(docId) &&
+          isValidBusinessDocument(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'docNumber', 'expiryDate', 'notes',
+            'fileName', 'mimeType', 'fileDataUrl', 'updatedAt'
+          ]) &&
+          parentShopBelongsToUser(shopId);
+        allow delete: if isValidId(docId) && parentShopBelongsToUser(shopId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

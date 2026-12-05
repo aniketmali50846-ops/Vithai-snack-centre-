@@ -1,0 +1,6 @@
+{
+  "name": "विठाई Snack Centre",
+  "description": "विठाई Snack Centre साठी मोबाईल बिलिंग, हाफ/फुल मेनू, ऑर्डर इतिहास, बिल प्रिंट आणि विक्री अहवाल अ‍ॅप.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
